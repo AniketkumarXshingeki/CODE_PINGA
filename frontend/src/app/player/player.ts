@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { History } from 'lucide-angular/src/icons';
 import { FormsModule } from '@angular/forms';
+import { LoadoutService } from '../../services/loadout.service';
 
 @Component({
   selector: 'app-player',
@@ -12,29 +13,37 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './player.html',
   styleUrl: './player.css',
 })
-export class Player  {
+export class Player implements OnInit {
 readonly icons = { User, Hash, Users, History, Settings, Edit3, Save, Plus, Trash2, X };
   
   playerId = '';
+  activeFilter: number = 0; // 0 means "All"
+  editingLoadout: any = null; // Tracks which loadout is in the editor
+  
+  loadouts:any[] = [];
+  
  
 
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService, private loadoutservice: LoadoutService) {}
 
 
 get username(): string {
     return this.authService.username;
   }
-  
+
+  ngOnInit() {
+    this.loadoutservice.loadouts$.subscribe(data => {
+      this.loadouts = data.map(l => ({
+        ...l,
+        content: l.arrangement
+      }));
+    });
+    this.loadoutservice.fetchLoadouts().subscribe();
+  }
+
   deleteLoadout(id: string) {
     this.loadouts = this.loadouts.filter(l => l.id !== id);
   }
-  activeFilter: number = 0; // 0 means "All"
-  editingLoadout: any = null; // Tracks which loadout is in the editor
-  
-  loadouts = [
-    { id: 'ld_1', name: 'Tactical Alpha', size: 5, content: Array(25).fill(0).map((_, i) => i + 1) },
-    { id: 'ld_2', name: 'Defense Matrix', size: 6, content: Array(36).fill(0).map(() => Math.floor(Math.random() * 99)) }
-  ];
 
   // Logic to filter loadouts based on size
   get filteredLoadouts() {
